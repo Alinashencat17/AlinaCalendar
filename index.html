@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; img-src 'self' blob: data: file:; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; worker-src 'self'; connect-src 'self'; form-action 'none'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><meta name="apple-mobile-web-app-title" content="Alina日曆"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>Alina日曆</title>
+<style>[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:auto;max-width:540px;padding:24px 18px 60px;font:16px/1.5 system-ui;color:#503638;background:#fff9f6}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{font-weight:800;font-size:21px}button,input,textarea,select{font:inherit;color:inherit;border:0;border-radius:14px;background:white;padding:10px;min-width:0}button{cursor:pointer;font-weight:650}button:active{transform:scale(.96)}section,dialog,article{border:0;padding:18px;border-radius:26px;background:white;box-shadow:0 6px 26px #89403c0c;margin-top:16px}section{background:linear-gradient(120deg,#ffe4db,#ffeedc);position:relative;overflow:hidden}section img{position:absolute;width:min(29%,104px);right:4%;top:9px;transform:rotate(5deg)}h1{font-size:clamp(20px,6vw,26px);margin:2px 0 18px}h2{font-size:19px;margin:0}p,small{font-size:14px;color:#805f5d}textarea,input,select{width:100%;border:1px solid #efdeda;margin:5px 0 10px}textarea{resize:none;display:block;position:relative;padding:13px;height:80px}.primary{background:#bb4256;color:white;width:100%;padding:13px}.primary svg{vertical-align:middle;margin-right:7px}nav button{font-size:24px;padding:2px 10px}#grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px;margin-top:12px}#grid button{padding:6px 0;font-weight:500}#grid button:after{content:"";width:5px;height:5px;border-radius:100%;display:block;margin:auto}#grid .busy:after{background:#fd9866}#grid .today{color:#b22f46;background:#fff0ef}#grid .active{background:#bb4256;color:white}dialog{margin:auto;width:min(94%,440px);color:inherit;max-height:90dvh}dialog::backdrop{background:#43202c66}label{display:block;margin-top:10px;font-size:15px}.soft{background:#ffece8;color:#a13148}#items button{text-align:left;width:100%;margin-top:10px;background:#fff3ef;overflow-wrap:any}#items p{text-align:center}a{color:#a13148}details{margin-top:18px;font-size:14px}summary{cursor:pointer}#hint{margin:6px 0 0}form .row>*{flex:1}
+
+#grid .period{box-shadow:inset 0 -4px #ef94aa}
+#logBtn{width:100%;margin-top:14px;background:#ffe6eb;color:#90374f}
+#records button{width:100%;margin:4px 0;background:#fff4f6}
+dialog{margin:auto}input,select{appearance:none;min-height:45px}select{appearance:auto}
+</style>
+<header>Alina日曆 <button class=soft onclick="help.showModal()">設定與備份</button></header><button class=status style="width:100%;margin-top:12px;font-size:14px" onclick="help.showModal()">讀取中…</button>
+<section><small>Alina 的家庭手帳</small><h1>想記下什麼呢？</h1><img src=cat.svg alt="">
+<textarea id=phrase aria-label="鍵盤聽寫" placeholder="例如：每週三晚上七點半上皮拉提斯"></textarea>
+<div class=row><button class=primary id=voice><svg width=20 height=22 fill=none stroke=currentColor stroke-width=2><rect x=7 y=1 width=6 height=13 rx=3 /><path d="M3 10a7 7 0 0 0 14 0M10 17v4M6 21h8"/></svg>鍵盤聽寫</button><button style="width:54%" onclick="openEdit()">手動新增</button></div><p id=hint aria-live=polite></p></section><style>[hidden]{display:none!important}
+#tools{margin-top:15px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+#tools button{padding:14px 5px;background:#f4e9ff;color:#604572}
+#tools button+button{background:#dbf2eb;color:#285f52}
+#tools small{display:block;font-weight:500;color:inherit;font-size:13px}
+#urgent{margin:7px 0;color:#aa3247;text-align:left;width:100%;font-size:14px}
+#lessons button,#choices button{display:block;text-align:left;width:100%;white-space:pre-line;margin:9px 0;background:#f2f8f7;font-weight:500;overflow-wrap:any}
+#lessons .warn{background:#ffefea;color:#a63149}
+#lessons b{display:block}#lessons small{display:block}
+#raw{height:145px}#schoolPic{display:block;width:100%;max-height:190px;object-fit:contain}#schoolPic:not([src]){display:none}
+#counts{color:#276657;font-weight:600}.stack{display:grid;gap:9px}dialog{overscroll-behavior:contain}#makeupForm label{margin:0}#makeupForm input{margin:3px 0 7px}
+</style>
+<div id=tools><button onclick="scanBox.showModal()">📷 學校通知單<small>拍照或選照片</small></button><button onclick="manage()">🏊 補課管理<small id=overview></small></button></div>
+<button id=urgent hidden onclick="manage()"></button>
+<dialog id=scanBox><nav><h2>📷 學校通知單</h2><button onclick="scanBox.close()">✕</button></nav>
+<p>可選照片對照，或從 iPhone「照片」長按複製文字後貼到下方。</p>
+<input type=file accept="image/*" id=photo aria-label="拍照或選擇照片"><img id=schoolPic alt="通知單預覽"><p id=progressText role=status></p>
+<label>通知單文字<textarea id=raw placeholder="活動名稱：親子運動會&#10;活動時間：116年3月6日上午9點"></textarea></label>
+<button class=primary id=extract>找出活動日期</button><div id=choices></div></dialog>
+<dialog id=ledger><nav><h2>🏊 補課管理</h2><button onclick="ledger.close()">✕</button></nav>
+<p id=counts></p><button class=primary onclick="lessonForm()">＋ 登記請假</button>
+<label>查看記錄<select id=filterBy><option>全部</option><option>待安排</option><option>已排定</option><option>已補完</option><option>已逾期</option></select></label>
+<div id=lessons></div><p>點選一筆請假就能預約或記錄補完。截止日按缺課日起算三個月，遇月底取該月最後一天。記錄只存在目前裝置。</p></dialog>
+<dialog id=lessonBox><nav><h2 id=lessonHeading>登記請假</h2><button onclick="lessonBox.close()">✕</button></nav>
+<form id=makeupForm>
+<label>小朋友（暱稱）<input id=kid maxlength=24 placeholder="例如：哥哥" list=kids><datalist id=kids></datalist></label>
+<label>課程<input required id=subject maxlength=70 placeholder="游泳課、體操課…" list=subjects><datalist id=subjects><option>游泳課</option><option>體操課</option></datalist></label>
+<label>缺課日期<input type=date required id=miss></label>
+<label>補課截止日（可調整）<input type=date required id=due></label>
+<label>補課進度<select id=stage><option>待安排</option><option>已排定</option><option>已補完</option></select></label>
+<label id=planWrap>預計補課日期<input type=date id=planDate></label>
+<label id=clockWrap>補課時間（可稍後填）<input type=time id=planTime></label>
+<label id=actualWrap>實際補完日期<input type=date id=actual></label>
+<p id=lessonError role=alert></p><button class=primary>儲存補課記錄</button></form>
+<div class=stack><button id=removeLesson>刪除記錄</button></div></dialog>
+<dialog id=receipt><nav><h2>🐱 已儲存補課記錄</h2><button onclick="receipt.close()">✕</button></nav><p id=receiptText></p><p class=status></p><button onclick="receipt.close();manage()">查看全部補課</button></dialog>
+
+<article><nav><button aria-label=上個月 onclick="move(-1)">‹</button><h2 id=month></h2><button aria-label=下個月 onclick="move(1)">›</button></nav><div id=grid></div><button id=logBtn onclick="periodForm()">🌷 生理期記錄</button><small id=legend></small></article>
+<article><div class=row><h2 id=day></h2><button class=soft onclick="pick(now())">今天</button><button onclick="draw(true)">全部行程</button></div><div id=items></div></article>
+<p style="text-align:center">網頁版不會發送背景通知</p>
+<dialog id=help><nav><h2>🐾 我的 iPhone</h2><button onclick="help.close()">✕</button></nav>
+<p>使用台灣時間。此版本不會推播，重要行程請另設提醒。</p><p class=status></p><h3>加入主畫面</h3><p>在 Safari 點「分享」→「加入主畫面」，開啟「以網頁 App 打開」。請從主畫面開啟後再新增資料，Safari 與主畫面可能各自儲存。</p><p id=offlineInfo>首次開啟請保持連線，等候離線日曆就緒。</p><h3>私人備份</h3><p>本機記錄不連線同步。備份含生理期、行程及孩子資料，未加密，建議儲存到「我的 iPhone」。匯入會取代現有資料。</p>
+<button class=soft onclick="send('backup',snapshot())">匯出備份</button><button onclick="send('import')">匯入備份</button><p>清除網站資料會刪除記錄。刪除 App 前請先備份。</p></dialog>
+<dialog id=edit><form id=entry><nav><h2>確認行程</h2><button type=button onclick="edit.close()">✕</button></nav>
+<label>活動名稱<input id=titleIn required maxlength=120></label><label>日期<input id=dateIn type=date required></label><label>開始時間（台灣）<input type=time id=timeIn required></label><label>分類<select id=cat><option>🐾 我的活動</option><option>🧸 小朋友</option><option>🏡 全家</option></select></label><label>重複<select id=repeatIn><option value="no">單次行程</option><option value="yes">每週同一天</option></select></label>
+<div id=weeklyBox hidden><label>重複至（留空表示持續每週）<input type=date id=untilIn></label><small>修改或刪除會套用整個系列。</small></div><p id=when></p><button class=primary>儲存行程</button></form><button class=soft id=leaveBtn>登記這天請假</button><div id=actions><button onclick="removeIt()">刪除行程</button></div></dialog>
+<dialog id=done><h2>🐾 已存到Alina日曆</h2><p id=notice></p><p class=status></p><button onclick="done.close()">關閉</button></dialog>
+<dialog id=periodDlg><nav><h2>🌷 生理期記錄</h2><button onclick="periodDlg.close()">✕</button></nav>
+<p>只記錄日期，保存在此裝置，不預測、不通知，包含在私人備份中。刪除 App 會清除本機記錄。</p>
+<form id=periodEntry><label>開始日期<input required type=date id=fromIn></label><label>結束日期（進行中可留空）<input type=date id=toIn></label>
+<p id=err role=alert></p><button class=primary id=logSave>記錄開始</button></form>
+<div class=row><button id=finish class=soft>今天結束</button><button id=erase>刪除這筆</button><button onclick="periodForm(null,'new')">補登</button></div>
+<h3>歷史記錄</h3><div id=records></div></dialog><script src="native.js"></script><script src=school.js></script><script src=app.js></script><script>refreshNative()</script><script>if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>document.getElementById('offlineInfo').textContent='離線日曆已就緒。清除網站資料後需重新連線。').catch(()=>document.getElementById('offlineInfo').textContent='離線功能尚未啟用，請連網重新開啟。')</script></html>
