@@ -8,10 +8,29 @@ function counts(today){
  }
  return days
 }
+// Keyed by the local reminder date and minute. Never send titles or identities.
+function hourSlots(today){
+ const slots={}
+ function insert(day,time){
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return
+  const [h,m]=time.split(':').map(Number)
+  const date=h===0?add(day,-1):day
+  if(date<today||date>last)return
+  const key=date+'T'+pad((h+23)%24)+':'+pad(m)
+  slots[key]=(slots[key]||0)+1
+ }
+ const last=add(today,365)
+ for(let i=0;i<=366;i++){
+  const day=add(today,i)
+  for(const x of data)if(x.hourBefore!==false&&occurs(x,day))insert(day,x.time)
+ }
+ for(const r of missed)if(r.hourBefore!==false&&!r.actual&&r.plan)insert(r.plan,r.time)
+ return slots
+}
 ;(()=>{
 const panel=document.getElementById('pushPanel')
-panel.innerHTML=`<h3>晚上 8 點提醒</h3><p>台灣時間，每晚彙整明天的行程及預約補課。補課另於到期前 7 天、1 天提醒。沒有項目就不通知。</p>
-<p>限一支 iPhone。只把推播訂閱、日期和數量傳到你的 Cloudflare。連線密碼保存在此裝置，請勿共用。每次同步更新未來 366 天。</p>
+panel.innerHTML=`<h3>前晚 8 點＋開始前 1 小時</h3><p>可逐筆關閉提前提醒，每週課程整組套用。只有開啟且有時間的活動才會提前提醒。同時開始的活動合併通知，已過的時段不補發。請確認雲端排程已改成每分鐘檢查。</p><p>台灣時間，每晚彙整明天的行程及預約補課。補課另於到期前 7 天、1 天提醒。沒有項目就不通知。</p>
+<p>限一支 iPhone。只把推播訂閱、提醒日期、時間和數量傳到你的 Cloudflare。連線密碼保存在此裝置，請勿共用。每次同步更新未來 366 天。</p>
 <div class=stack><label>你的 Worker 網址<input id=purl type=url placeholder="https://alina.你的帳號.workers.dev"></label>
 <label>推播專用密碼<input id=psecret type=password autocomplete=off placeholder="至少 24 字元"></label>
 <button id=plink>1　連線檢查</button><button class=primary id=pon disabled>2　允許通知並同步</button>
@@ -26,7 +45,8 @@ function display(){
  for(let id of ['ptest','psync','poff'])el(id).hidden=!on
 }
 async function api(path,payload={},cfg=saved()){
- const res=await fetch(cfg.url+'/'+path,{method:'POST',redirect:'error',keepalive:true,headers:{Authorization:'Bearer '+cfg.secret,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)})
+ const body=JSON.stringify(payload)
+ const res=await fetch(cfg.url+'/'+path,{method:'POST',redirect:'error',keepalive:body.length<58000,headers:{Authorization:'Bearer '+cfg.secret,'Content-Type':'application/json'},body,signal:AbortSignal.timeout(15000)})
  if(!res.ok)throw Error(({401:'推播密碼不符',503:'請檢查 STORE 和 PUSH_SECRET 設定',422:'請確認 iPhone 訂閱、金鑰與 Worker 設定'})[res.status]||'連線錯誤 '+res.status)
  return res.json()
 }
@@ -34,10 +54,11 @@ async function registration(){return Promise.race([navigator.serviceWorker.ready
 async function sync(){
  const sub=await (await registration()).pushManager.getSubscription()
  if(!sub||Notification.permission!=='granted')throw Error('請檢查通知權限，停用後重新連線')
- const days=counts(now())
- await api('sync',{sub,days})
+ const today=now(),days=counts(today),slots=hourSlots(today)
+ const result=await api('sync',{sub,days,slots})
+ if(!result.hourly)throw Error('請先更新 Cloudflare Worker 至 2.5，再重新同步。')
  state('已同步 '+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))
- say('已同步 '+Object.keys(days).length+' 個提醒日。請按「立即測試通知」。')
+ say('已同步 '+Object.keys(days).length+' 個晚間提醒日、'+Object.keys(slots).length+' 個提前提醒時段（含今天已過時段）。')
 }
 async function act(id){
  if(busy){if(id==='psync')pending=true;return}

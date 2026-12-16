@@ -28,12 +28,12 @@ if(!r.actual&&left(r)<=7)b.className='warn'
 b.append(h,info);b.onclick=()=>lessonForm(r,pending||{});lessons.append(b)}
 if(!lessons.children.length)lessons.textContent='目前沒有符合的記錄。'}
 function changeStage(){
-let n=stage.selectedIndex;planWrap.hidden=clockWrap.hidden=n!=1;actualWrap.hidden=n!=2;actual.required=n==2;planDate.required=n==1;planDate.disabled=n!=1;actual.disabled=n!=2;actual.max=now();planDate.min=actual.min=miss.value;planDate.max=due.value;due.min=miss.value
+let n=stage.selectedIndex;document.getElementById('lessonHourBox').hidden=n!==1;planWrap.hidden=clockWrap.hidden=n!=1;actualWrap.hidden=n!=2;actual.required=n==2;planDate.required=n==1;planDate.disabled=n!=1;actual.disabled=n!=2;actual.max=now();planDate.min=actual.min=miss.value;planDate.max=due.value;due.min=miss.value
 if(n==2&&!actual.value)actual.value=now()}
 stage.onchange=due.onchange=changeStage
 miss.onchange=()=>{if(miss.value)due.value=limit(miss.value);changeStage()}
 function lessonForm(r,p={}){
-editing=r;sourceId=r?.source||p.source;lessonHeading.textContent=r?'管理補課':'登記請假'
+document.getElementById('lessonHour').checked=r?.hourBefore!==false;editing=r;sourceId=r?.source||p.source;lessonHeading.textContent=r?'管理補課':'登記請假'
 kid.value=r?.kid||p.kid||'';subject.value=r?.course||p.course||'';miss.value=r?.date||p.date||now();due.value=r?.due||limit(miss.value)
 stage.selectedIndex=p.mode||(r?.actual?2:r?.plan?1:0)
 planDate.value=p.mode==1?p.target||'':r?.plan||'';planTime.value=p.mode==1?p.time||'':r?.time||'';actual.value=p.mode==2?p.target||'':r?.actual||''
@@ -47,7 +47,7 @@ missed=next;persist();lessonBox.close();ledger.close();phrase.value='';phrase.on
 removeLesson.onclick=()=>{if(confirm('刪除這筆請假及補課記錄？'))writeLessons(missed.filter(r=>r!==editing))}
 makeupForm.onsubmit=e=>{
 e.preventDefault()
-let n=stage.selectedIndex,r={id:editing?.id||uid(),source:sourceId,kid:kid.value.trim(),course:subject.value.trim(),date:miss.value,due:due.value,plan:n==1?planDate.value:n==2?editing?.plan||'':'',time:n==1?planTime.value:n==2?editing?.time||'':'',actual:n==2?actual.value:''}
+let n=stage.selectedIndex,r={id:editing?.id||uid(),source:sourceId,hourBefore:document.getElementById('lessonHour').checked,kid:kid.value.trim(),course:subject.value.trim(),date:miss.value,due:due.value,plan:n==1?planDate.value:n==2?editing?.plan||'':'',time:n==1?planTime.value:n==2?editing?.time||'':'',actual:n==2?actual.value:''}
 if(n==1&&r.plan<now()){lessonError.textContent='預約日期已過，請改選已補完或未來日期。';return}
 if(!r.course){lessonError.textContent='請填課程名稱';return}
 let list=missed.filter(x=>x!==editing)

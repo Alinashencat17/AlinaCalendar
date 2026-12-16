@@ -25,20 +25,20 @@ let k=first.slice(0,8)+pad(i),b=document.createElement('button');b.textContent=i
 day.textContent=all?'全部行程':m+'月'+d.getDate()+'日（'+week[d.getDay()]+'）'
 items.replaceChildren()
 for(let x of rows.filter(x=>all||occurs(x,sel)).sort((a,b)=>((all?a.date:'')+a.time).localeCompare((all?b.date:'')+b.time))){
-let b=document.createElement('button');b.textContent=(all?x.date+' ':'')+x.time+'　'+x.title;b.append(document.createElement('br'));let sm=document.createElement('small');sm.textContent=x.cat.replace('🍑','🐾')+(x.weekly?' · 每週'+week[dt(x.date).getDay()]+(x.until?' 至 '+x.until:''):'');b.append(sm);b.onclick=()=>x.lesson?lessonForm(x.lesson):openEdit(x,all?x.date:sel);items.append(b)}
+let b=document.createElement('button');b.textContent=(all?x.date+' ':'')+x.time+'　'+x.title;b.append(document.createElement('br'));let sm=document.createElement('small');sm.textContent=(x.hourBefore===false?'僅前晚摘要 · ':'')+x.cat.replace('🍑','🐾')+(x.weekly?' · 每週'+week[dt(x.date).getDay()]+(x.until?' 至 '+x.until:''):'');b.append(sm);b.onclick=()=>x.lesson?lessonForm(x.lesson):openEdit(x,all?x.date:sel);items.append(b)}
 if(!items.children.length)items.innerHTML='<p>還沒有行程，留點時間給自己 ♡</p>'
 let b=document.createElement('button');b.textContent='＋ 新增行程';b.onclick=()=>openEdit();items.append(b)}
-function msg(x){return '前一天晚上 8 點彙整，過時不補發。請確認首頁同步狀態。'}
+function msg(x){return (x.weekly?'這項設定套用到每週的這堂課。':'')+'前晚 8 點摘要會保留。'+(x.hourBefore===false?'已關閉提前 1 小時提醒。':'另於開始前 1 小時提醒。')+'請確認推播已啟用並完成同步。'}
 function openEdit(x,occ){
 if(!x&&/請假|缺課|補課|補完/.test(phrase.value)){lessonSpeech(phrase.value);return}
 leaveBtn.hidden=!x;leaveBtn.onclick=()=>{edit.close();lessonForm(null,{course:x.title,date:occ||x.date,source:x.id})}
 
 if(!x&&/生理期|月經|大姨媽/.test(phrase.value)){periodForm(null,/結束|走了|停了|完了/.test(phrase.value)?'end':'start');return}
 if(!x&&phrase.value.trim()&&previewMany())return
-current=x;let p=x||parse(phrase.value,now());repeatIn.value=p.weekly?'yes':'no';untilIn.value=p.until||'';titleIn.value=p.title;dateIn.value=p.date||(phrase.value?'':sel);timeIn.value=p.time;cat.selectedIndex=/小孩|小朋友|哥哥|妹妹|弟弟|姊姊|姐姐|兒子|女兒|學校/.test(p.title)?1:0;if(x)cat.value=x.cat.replace("🍑","🐾");actions.hidden=!x;dateIn.oninput();edit.showModal()}
-repeatIn.onchange=untilIn.oninput=dateIn.oninput=()=>{weeklyBox.hidden=repeatIn.value!='yes';untilIn.disabled=weeklyBox.hidden;untilIn.min=dateIn.value;document.getElementById('when').textContent=dateIn.value?msg({date:dateIn.value,weekly:!weeklyBox.hidden,until:untilIn.value}):'請確認活動日期和時間。'}
+document.getElementById('eventHour').checked=x?.hourBefore!==false;current=x;let p=x||parse(phrase.value,now());repeatIn.value=p.weekly?'yes':'no';untilIn.value=p.until||'';titleIn.value=p.title;dateIn.value=p.date||(phrase.value?'':sel);timeIn.value=p.time;cat.selectedIndex=/小孩|小朋友|哥哥|妹妹|弟弟|姊姊|姐姐|兒子|女兒|學校/.test(p.title)?1:0;if(x)cat.value=x.cat.replace("🍑","🐾");actions.hidden=!x;dateIn.oninput();edit.showModal()}
+document.getElementById('eventHour').onchange=repeatIn.onchange=untilIn.oninput=dateIn.oninput=()=>{weeklyBox.hidden=repeatIn.value!='yes';untilIn.disabled=weeklyBox.hidden;untilIn.min=dateIn.value;document.getElementById('when').textContent=dateIn.value?msg({hourBefore:document.getElementById("eventHour").checked,date:dateIn.value,weekly:!weeklyBox.hidden,until:untilIn.value}):'請確認活動日期和時間。'}
 function save(list){const old=data;try{data=list;persist();return true}catch{data=old;alert('無法儲存，請確認手機儲存空間。')}}
-entry.onsubmit=e=>{e.preventDefault();if(!titleIn.value.trim())return alert('請填活動名稱');let x={id:current?.id||uid(),title:titleIn.value.trim(),date:dateIn.value,time:timeIn.value,weekly:repeatIn.value=="yes",until:untilIn.value,cat:cat.value};if(!save([...data.filter(y=>y.id!=x.id),x]))return;current=x;edit.close();if(scanBox.open)scanBox.close();pick(x.date);phrase.value='';phrase.oninput();notice.textContent=msg(x);done.showModal()}
+entry.onsubmit=e=>{e.preventDefault();if(!titleIn.value.trim())return alert('請填活動名稱');let x={id:current?.id||uid(),hourBefore:document.getElementById('eventHour').checked,title:titleIn.value.trim(),date:dateIn.value,time:timeIn.value,weekly:repeatIn.value=="yes",until:untilIn.value,cat:cat.value};if(!save([...data.filter(y=>y.id!=x.id),x]))return;current=x;edit.close();if(scanBox.open)scanBox.close();pick(x.date);phrase.value='';phrase.oninput();notice.textContent=msg(x);done.showModal()}
 function removeIt(){if(confirm('確定刪除這筆行程（每週課程將整組刪除）？')&&save(data.filter(x=>x.id!=current.id))){edit.close();draw()}}
 let mic=voice.innerHTML
 phrase.oninput=()=>{voice.innerHTML=phrase.value.trim()?'確認行程':mic;hint.textContent=''}
@@ -203,7 +203,7 @@ function previewMany(){
  const q=s=>batch.querySelector(s),box=q('#batchRows'),error=q('.problem'),form=q('form')
  box.replaceChildren();error.textContent=''
  const unTimed=drafts.some(x=>!x.time)
- q('#batchInfo').textContent=(unTimed?'沒聽到時間，請填寫開始時間，可一次套用全部。':'請核對日期和時間（台灣）。')+(drafts.some(x=>x.weekly)?'每個星期幾各自建立一組週期，可分開修改。':'每筆行程可分開修改或刪除。')
+ q('#batchInfo').textContent='關閉個別提醒後仍保留前晚摘要。'+(unTimed?'沒聽到時間，請填寫開始時間，可一次套用全部。':'請核對日期和時間（台灣）。')+(drafts.some(x=>x.weekly)?'每個星期幾各自建立一組週期，可分開修改。':'每筆行程可分開修改或刪除。')
  q('#fillTime').hidden=!unTimed
  const common=q('#fillTime input');common.value=''
  q('#fillTime button').onclick=()=>{
@@ -228,7 +228,7 @@ function previewMany(){
   <label>活動名稱<input name=eventName required maxlength=120></label>
   <div class=two><label>日期<input name=day type=date required></label><label>開始時間<input name=clock type=time required></label></div>
   <div class=two><label>分類<select name=category></select></label><label>重複<select name=repeat><option value=no>單次</option><option value=yes>每週</option></select></label></div>
-  <label>重複至（可留空）<input type=date name=end></label>`
+  <label>重複至（可留空）<input type=date name=end></label><label class="hourChoice"><span>開始前 1 小時提醒</span><input type="checkbox" role="switch" name=hourBefore checked></label>`
   const f=row.elements
   f.eventName.value=x.title;f.day.value=x.date;f.clock.value=x.time
   f.category.innerHTML=cat.innerHTML
@@ -244,7 +244,7 @@ function previewMany(){
   const list=[]
   for(const row of box.children){
    const f=row.elements,weekly=f.repeat.value==='yes'
-   const x={id:uid(),title:f.eventName.value.trim(),date:f.day.value,time:f.clock.value,weekly,until:weekly?f.end.value:'',cat:f.category.value}
+   const x={id:uid(),hourBefore:f.hourBefore.checked,title:f.eventName.value.trim(),date:f.day.value,time:f.clock.value,weekly,until:weekly?f.end.value:'',cat:f.category.value}
    const issue=t=>{row.scrollIntoView({block:'center'});error.textContent='第 '+(list.length+1)+' 筆'+t}
    if(!x.title||x.title.length>120)return issue('請填 1 到 120 字的活動名稱。')
    if([...data,...list].some(y=>x.title===y.title&&x.time===y.time&&x.cat===y.cat&&occurs(y,x.date)))return issue('與已有行程重複，請修改或移除。')
@@ -252,7 +252,7 @@ function previewMany(){
   }
   if(!list.length||!save([...data,...list]))return
   batch.close();pick(list[0].date);phrase.value='';phrase.oninput()
-  notice.textContent='已新增 '+list.length+' 筆行程。'+msg(list[0]);done.showModal()
+  notice.textContent='已新增 '+list.length+' 筆行程，'+list.filter(x=>x.hourBefore).length+' 筆開啟提前 1 小時提醒。前晚摘要保留，請確認已同步。';done.showModal()
  }
  refresh();batch.showModal();batch.scrollTop=0
  return true
