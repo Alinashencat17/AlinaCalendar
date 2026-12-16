@@ -28,7 +28,7 @@ for(let x of rows.filter(x=>all||occurs(x,sel)).sort((a,b)=>((all?a.date:'')+a.t
 let b=document.createElement('button');b.textContent=(all?x.date+' ':'')+x.time+'　'+x.title;b.append(document.createElement('br'));let sm=document.createElement('small');sm.textContent=x.cat.replace('🍑','🐾')+(x.weekly?' · 每週'+week[dt(x.date).getDay()]+(x.until?' 至 '+x.until:''):'');b.append(sm);b.onclick=()=>x.lesson?lessonForm(x.lesson):openEdit(x,all?x.date:sel);items.append(b)}
 if(!items.children.length)items.innerHTML='<p>還沒有行程，留點時間給自己 ♡</p>'
 let b=document.createElement('button');b.textContent='＋ 新增行程';b.onclick=()=>openEdit();items.append(b)}
-function msg(x){return '網頁版不會推播，重要行程請另設提醒。'}
+function msg(x){return '前一天晚上 8 點彙整，過時不補發。請確認首頁同步狀態。'}
 function openEdit(x,occ){
 if(!x&&/請假|缺課|補課|補完/.test(phrase.value)){lessonSpeech(phrase.value);return}
 leaveBtn.hidden=!x;leaveBtn.onclick=()=>{edit.close();lessonForm(null,{course:x.title,date:occ||x.date,source:x.id})}

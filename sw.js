@@ -1,7 +1,7 @@
-const cacheName='alina-pages-v1'
-const files=['./','index.html','app.js','school.js','native.js','cat.svg','icon.png','manifest.webmanifest']
-self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files))))
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
+const cacheName='alina-pages-v2'
+const files=['./','index.html','app.js','push.js','school.js','native.js','cat.svg','icon.png','manifest.webmanifest']
+self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files).then(()=>self.skipWaiting()))))
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('alina-pages-v1')])))
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url)
  if(event.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return
@@ -12,4 +12,17 @@ self.addEventListener('fetch',event=>{
  }
  return response
  }).catch(async()=> (await (await caches.open(cacheName)).match(event.request,{ignoreSearch:true}))||Response.error()))
+})
+self.addEventListener('push',e=>{
+ let v={}
+ try{v=e.data.json()}catch{}
+ e.waitUntil(self.registration.showNotification('Alina 日曆',{body:v.body||'請查看日曆',tag:'alina-'+v.tag,icon:'icon.png'}))
+})
+self.addEventListener('notificationclick',e=>{
+ e.notification.close()
+ e.waitUntil((async()=>{
+ const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+ const page=pages.find(p=>p.url.startsWith(self.registration.scope))
+ return page?page.focus():self.clients.openWindow(self.registration.scope)
+ })())
 })

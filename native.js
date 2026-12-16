@@ -6,10 +6,10 @@ function uid(){return [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.t
 function snapshot(){return {version:1,data,missed,cycles}}
 function statusText(t){document.querySelectorAll('.status').forEach(e=>e.textContent=t)}
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));refreshNative()}
+ try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));refreshNative();window.queuePush?.()}
  catch(e){alert('儲存失敗，請先匯出備份。');throw e}
 }
-function refreshNative(){statusText('資料只存於此裝置 · 無背景通知')}
+function refreshNative(){statusText(localStorage.alinaPush?'晚上 8 點 · '+(localStorage.alinaState||'等待同步'):'背景提醒未啟用 · 點此設定')}
 function send(kind,value){
  if(kind==='voice'){phrase.focus();hint.textContent='請點鍵盤上的麥克風，說完後按「確認行程」。'}
  if(kind==='backup'){

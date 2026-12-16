@@ -53,7 +53,7 @@ if(!r.course){lessonError.textContent='請填課程名稱';return}
 let list=missed.filter(x=>x!==editing)
 if(list.some(x=>x.date==r.date&&x.kid==r.kid&&x.course==r.course)){lessonError.textContent='已有同日同名課程，請編輯原記錄，或在名稱加上時段。';return}
 if(!writeLessons([...list,r]))return
-receiptText.textContent=nameOf(r)+(r.actual?' 已補完，已更新記錄。':' · 截止 '+r.due+'，'+countdown(r)+(r.plan?' · 預約 '+r.plan+' '+r.time:'')+'。請自行設定提醒。')
+receiptText.textContent=nameOf(r)+(r.actual?' 已補完，已更新記錄。':' · 截止 '+r.due+'，'+countdown(r)+(r.plan?' · 預約 '+r.plan+' '+r.time:'')+'。啟用推播後，到期前 7 天及 1 天提醒。')
 receipt.showModal()}
 function lessonSpeech(text){
 let s=text.replace(/前天/g,add(now(),-2).replace(/-/g,'/')+'日').replace(/昨天/g,add(now(),-1).replace(/-/g,'/')+'日').replace(/(\d{4})\//g,'$1年')
