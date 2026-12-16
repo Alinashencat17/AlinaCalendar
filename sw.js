@@ -1,7 +1,7 @@
-const cacheName='alina-pages-v2'
+const cacheName='alina-pages-v241'
 const files=['./','index.html','app.js','push.js','school.js','native.js','cat.svg','icon.png','manifest.webmanifest']
-self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files).then(()=>self.skipWaiting()))))
-self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('alina-pages-v1')])))
+self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))).then(()=>self.skipWaiting()))))
+self.addEventListener('activate',event=>event.waitUntil(Promise.all([self.clients.claim(),caches.delete('alina-pages-v2')])))
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url)
  if(event.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return
