@@ -14,18 +14,143 @@ if(weekly&&date&&time&&date+time<base+new Date(Date.now()+28800000).toISOString(
 }
 const alarm=x=>Date.parse(add(x.date,-1)+'T20:00:00+08:00'), stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
 let data=initial.data,sel=now(),current
-function pick(d){sel=d;draw()}
+const homeUI=id=>document.getElementById(id)
+const readKey='alina-read-v27'
+let seen=new Map(),expanded=false,showAll=false,lastDate=now(),lastWindow='',cacheWrite=Promise.resolve()
+try{seen=new Map(JSON.parse(localStorage.getItem(readKey)||'[]'))}catch{}
+function entryKey(x,date){
+ return JSON.stringify([date,x.id||x.lesson?.id||'',x.time,x.title,x.cat])
+}
+function mark(entries){
+ for(const {x,date} of entries)seen.set(entryKey(x,date),date)
+ for(const [k,date] of seen)if(date<now())seen.delete(k)
+ try{localStorage.setItem(readKey,JSON.stringify([...seen]))}catch{}
+}
+function windowDays(){
+ const t=now()
+ return new Date(Date.now()+28800000).getUTCHours()>=20?[t,add(t,1)]:[t]
+}
+function rowOrder(a,b){return a.date.localeCompare(b.date)||(a.x.time||'99').localeCompare(b.x.time||'99')}
+function calendarRows(rows,date){
+ return rows.filter(x=>occurs(x,date)).map(x=>({x,date})).sort(rowOrder)
+}
+function nextDate(x,today){
+ let d=x.date
+ if(!x.weekly)return d>=today&&occurs(x,d)?d:null
+ if(d<today)d=add(d,7*Math.ceil((Date.parse(today)-Date.parse(d))/604800000))
+ for(let tries=0;tries<=missed.length;tries++,d=add(d,7)){
+  if(x.until&&d>x.until)return null
+  if(occurs(x,d))return d
+ }
+ return null
+}
+function visit(row){
+ mark([row]);draw(showAll)
+ const {x,date}=row
+ if(x.lesson)lessonForm(x.lesson)
+ else openEdit(x,date)
+}
+function unread(row){return !seen.has(entryKey(row.x,row.date))}
+function agendaButton(row,showDate=false){
+ const {x,date}=row,b=document.createElement('button')
+ b.className='agendaEntry'
+ const clock=document.createElement('span'),name=document.createElement('span')
+ clock.textContent=x.time||"—"
+ name.textContent=(showDate?date.slice(5).replace('-','/')+'　':'')+x.title
+ b.append(clock,name)
+ if(unread(row)){
+  const dot=document.createElement('i');dot.setAttribute('aria-label','未讀');b.append(dot)
+ }
+ b.onclick=()=>visit(row)
+ return b
+}
+function updateBadge(n,rows,today){
+ try{
+  const op=n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.()
+  op?.catch(()=>{})
+ }catch{}
+ if(!window.caches)return
+ // Store only daily totals in the service worker's cache. No names or read IDs.
+ const totals={},end=add(today,366)
+ for(const x of rows){
+  let d=nextDate(x,today)
+  if(!d)continue
+  for(;d<=end&&(!x.weekly||!x.until||d<=x.until);d=add(d,7)){
+   if(occurs(x,d)&&unread({x,date:d}))totals[d]=(totals[d]||0)+1
+   if(!x.weekly)break
+  }
+ }
+ const body=JSON.stringify({today,end,totals})
+ cacheWrite=cacheWrite.then(async()=>{
+  const c=await caches.open('alina-badge-v1')
+  await c.put(new URL('./__alina_badge',location.href),new Response(body))
+ }).catch(()=>{})
+}
+function showHome(rows){
+ const days=windowDays(),today=days[0],list=calendarRows(rows,today)
+ const scope=days.length===1?list:list.concat(calendarRows(rows,days[1]))
+ const pending=scope.filter(unread),badge=homeUI('agendaBadge'),more=homeUI('moreToday')
+ lastWindow=days.join()
+ homeUI('agendaDate').textContent=Number(today.slice(5,7))+' 月 '+Number(today.slice(-2))+' 日（'+week[dt(today).getDay()]+'）'
+ homeUI('todayCount').textContent=list.length+' 筆'
+ badge.hidden=!pending.length;badge.textContent=pending.length
+ homeUI('unreadOpen').setAttribute('aria-label','查看未讀行程，'+pending.length+' 筆')
+ const box=homeUI('agendaToday')
+ box.replaceChildren(...list.slice(0,expanded?undefined:2).map(r=>agendaButton(r)))
+ if(!list.length)box.textContent='今天沒有行程，留點時間給自己 ♡'
+ more.hidden=list.length<=2
+ more.textContent=expanded?'收合　⌃':'還有 '+(list.length-2)+' 筆　⌄'
+ more.setAttribute('aria-expanded',String(expanded))
+ more.onclick=()=>{expanded=!expanded;showHome(rows)}
+ const inbox=homeUI('unreadDialog')
+ homeUI('unreadOpen').onclick=()=>{inbox.showModal();inbox.scrollTop=0}
+ homeUI('unreadScope').textContent=days.length===1?'今天的未讀行程，晚上 8 點後也會列出明天。':'今天和明天的未讀行程'
+ const unreadBox=homeUI('unreadList')
+ unreadBox.replaceChildren(...pending.map(r=>{
+  const b=agendaButton(r,true);b.onclick=()=>{inbox.close();visit(r)};return b
+ }))
+ if(!pending.length)unreadBox.textContent='都讀完了！'
+ homeUI('markAll').disabled=!pending.length
+ homeUI('markAll').onclick=()=>{mark(pending);inbox.close();draw(showAll)}
+ updateBadge(pending.length,rows,today)
+}
+function updateDay(){
+ if(now()!==lastDate){
+  lastDate=now();expanded=false;pick(lastDate)
+ }else if(lastWindow!==windowDays().join())draw(showAll)
+}
+setInterval(updateDay,30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateDay()})
+window.addEventListener('pageshow',updateDay)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){
+  expanded=false
+  draw(showAll)
+ }
+})
+
+function pick(d){sel=d;draw(false)}
 function move(n){let d=dt(sel);d.setMonth(d.getMonth()+n,1);pick(key(d))}
-function draw(all=false){
+function draw(all=showAll){
+showAll=all
 summaryLessons();let rows=[...data,...lessonEvents()];let d=dt(sel),m=d.getMonth()+1,first=sel.slice(0,8)+'01'
 month.textContent=d.getFullYear()+' 年 '+m+' 月'
 grid.innerHTML=[...week].map(w=>'<small>'+w+'</small>').join('')+'<span></span>'.repeat(dt(first).getDay())
 for(let i=1;i<=new Date(d.getFullYear(),m,0).getDate();i++){
 let k=first.slice(0,8)+pad(i),b=document.createElement('button');b.textContent=i;b.className=(k==sel?'active ':k==now()?'today ':'')+(rows.some(x=>occurs(x,k))?'busy':'')+(cycles.some(c=>k>=c.start&&k<=(c.end||now()))?' period':'');b.onclick=()=>pick(k);grid.append(b)}
 day.textContent=all?'全部行程':m+'月'+d.getDate()+'日（'+week[d.getDay()]+'）'
+if(homeUI("topAgenda"))showHome(rows)
 items.replaceChildren()
-for(let x of rows.filter(x=>all||occurs(x,sel)).sort((a,b)=>((all?a.date:'')+a.time).localeCompare((all?b.date:'')+b.time))){
-let b=document.createElement('button');b.textContent=(all?x.date+' ':'')+x.time+'　'+x.title;b.append(document.createElement('br'));let sm=document.createElement('small');sm.textContent=(x.hourBefore===false?'僅前晚摘要 · ':'')+x.cat.replace('🍑','🐾')+(x.weekly?' · 每週'+week[dt(x.date).getDay()]+(x.until?' 至 '+x.until:''):'');b.append(sm);b.onclick=()=>x.lesson?lessonForm(x.lesson):openEdit(x,all?x.date:sel);items.append(b)}
+const visible=all?rows.map(x=>({x,date:nextDate(x,now())})).filter(r=>r.date).sort(rowOrder):calendarRows(rows,sel)
+for(const row of visible){
+ const {x,date}=row,b=document.createElement('button')
+ b.textContent=(all?date+' ':'')+(x.time||'')+'　'+x.title
+ b.append(document.createElement('br'))
+ const sm=document.createElement('small')
+ sm.textContent=(unread(row)&&windowDays().includes(date)?'🔴 未讀 · ':'')+(x.hourBefore===false?'僅前晚摘要 · ':'')+x.cat.replace('🍑','🐾')+(x.weekly?' · 每週'+week[dt(date).getDay()]+(x.until?' 至 '+x.until:''):'')
+ b.append(sm);b.onclick=()=>visit(row);items.append(b)
+}
+if(homeUI("allInfo"))homeUI("allInfo").hidden=!all
 if(!items.children.length)items.innerHTML='<p>還沒有行程，留點時間給自己 ♡</p>'
 let b=document.createElement('button');b.textContent='＋ 新增行程';b.onclick=()=>openEdit();items.append(b)}
 function msg(x){return (x.weekly?'這項設定套用到每週的這堂課。':'')+'前晚 8 點摘要會保留。'+(x.hourBefore===false?'已關閉提前 1 小時提醒。':'另於開始前 1 小時提醒。')+'請確認推播已啟用並完成同步。'}

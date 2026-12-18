@@ -14,7 +14,22 @@ body label.hourChoice input:checked,#multiReview label.hourChoice input:checked{
 .hourChoice input:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:white}
 .hourChoice input:checked:before{transform:translateX(20px)}
 .hourChoice input:focus-visible{outline:3px solid #257967;outline-offset:3px}
-</style><header>Alina日曆 <button class=soft onclick="help.showModal()">設定與備份</button></header><button class=status style="width:100%;margin-top:12px;font-size:14px" onclick="help.showModal()">讀取中…</button>
+#topAgenda{margin-top:12px;padding:15px 16px 10px;border:1px solid #f7e3de;border-radius:22px}
+#topAgenda .row{margin-bottom:7px}#topAgenda h2{font-size:18px}
+#agendaDate{display:block;font-weight:500;margin-top:2px}
+#unreadOpen{display:flex;align-items:center;gap:5px;background:#fff2f2;color:#90374f;padding:9px 11px;font-size:15px}
+#agendaBadge{display:inline-block;color:white;background:#db1937;min-width:23px;border-radius:30px;line-height:23px;padding:0 6px;font-weight:bold}
+#agendaToday,#unreadList{color:#805f5d;padding:6px 0;font-size:15px}
+.agendaEntry{display:grid;grid-template-columns:56px minmax(0,1fr) 9px;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 1px;border-radius:0;border-top:1px solid #f5e9e6;font-size:16px;overflow-wrap:anywhere}
+.agendaEntry span:first-child{color:#a13249;font-variant-numeric:tabular-nums}
+.agendaEntry i{height:9px;width:9px;background:#db1937;border-radius:50%}
+#moreToday{background:#fff2ef;color:#9d354c;width:100%;min-height:42px;margin-bottom:4px}
+#markAll:disabled{opacity:.5}#unreadDialog{overflow:auto}
+</style><header>Alina日曆 <button class=soft onclick="help.showModal()">設定與備份</button></header>
+<article id=topAgenda><div class=row><div><h2>今天的行程 <small id=todayCount></small></h2><small id=agendaDate></small></div><button id=unreadOpen>未讀 <span id=agendaBadge hidden></span></button></div>
+<div id=agendaToday></div><button id=moreToday hidden aria-controls=agendaToday></button></article>
+<dialog id=unreadDialog><nav><h2>未讀行程</h2><button aria-label="關閉未讀行程" onclick="this.closest('dialog').close()">✕</button></nav><p id=unreadScope></p><div id=unreadList></div><button class=primary id=markAll>全部已讀</button></dialog>
+<button class=status style="width:100%;margin-top:12px;font-size:14px" onclick="help.showModal()">讀取中…</button>
 <section><small>Alina 的家庭手帳</small><h1>想記下什麼呢？</h1><img src=cat.svg alt="">
 <textarea id=phrase aria-label="鍵盤聽寫" placeholder="例如：每週三晚上七點半上皮拉提斯"></textarea>
 <div class=row><button class=primary id=voice><svg width=20 height=22 fill=none stroke=currentColor stroke-width=2><rect x=7 y=1 width=6 height=13 rx=3 /><path d="M3 10a7 7 0 0 0 14 0M10 17v4M6 21h8"/></svg>鍵盤聽寫</button><button style="width:54%" onclick="openEdit()">手動新增</button></div><p id=hint aria-live=polite></p></section><style>[hidden]{display:none!important}
@@ -55,7 +70,7 @@ body label.hourChoice input:checked,#multiReview label.hourChoice input:checked{
 <dialog id=receipt><nav><h2>🐱 已儲存補課記錄</h2><button onclick="receipt.close()">✕</button></nav><p id=receiptText></p><p class=status></p><button onclick="receipt.close();manage()">查看全部補課</button></dialog>
 
 <article><nav><button aria-label=上個月 onclick="move(-1)">‹</button><h2 id=month></h2><button aria-label=下個月 onclick="move(1)">›</button></nav><div id=grid></div><button id=logBtn onclick="periodForm()">🌷 生理期記錄</button><small id=legend></small></article>
-<article><div class=row><h2 id=day></h2><button class=soft onclick="pick(now())">今天</button><button onclick="draw(true)">全部行程</button></div><div id=items></div></article>
+<article><div class=row><h2 id=day></h2><button class=soft onclick="pick(now())">今天</button><button onclick="draw(true)">全部行程</button></div><p id=allInfo hidden>今天起的行程，每週課程顯示下一次上課日。</p><div id=items></div></article>
 <p style="text-align:center">前晚 8 點摘要 · 可逐筆設定提前 1 小時提醒</p>
 <dialog id=help><nav><h2>🐾 我的 iPhone</h2><button onclick="help.close()">✕</button></nav>
 <section id=pushPanel></section><p class=status></p><h3>加入主畫面</h3><p>在 Safari 點「分享」→「加入主畫面」，開啟「以網頁 App 打開」。請從主畫面開啟後再新增資料，Safari 與主畫面可能各自儲存。</p><p id=offlineInfo>首次開啟請保持連線，等候離線日曆就緒。</p><h3>私人備份</h3><p>本機記錄不連線同步。備份含生理期、行程及孩子資料，未加密，建議儲存到「我的 iPhone」。匯入會取代現有資料。</p>
